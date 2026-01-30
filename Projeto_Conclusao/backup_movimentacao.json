@@ -1,0 +1,10 @@
+{
+    "0001": {
+        "nome_produto": "Teste produto 01",
+        "data_validade": "2026-01-14"
+    },
+    "0002": {
+        "nome_produto": "Teste Produto 02",
+        "data_validade": "2026-01-17"
+    }
+}

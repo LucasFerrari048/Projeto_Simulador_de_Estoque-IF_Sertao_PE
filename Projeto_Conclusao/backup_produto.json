@@ -1,0 +1,34 @@
+[
+    {
+        "nome_produto": "Produto Teste 001",
+        "sku_produto": "001",
+        "categoria_produto": "Teste",
+        "preco_produto": "1,00",
+        "data_validade": "2028-05-19",
+        "quantidade_produto": "19"
+    },
+    {
+        "nome_produto": "Garrafas Ganggaibei",
+        "sku_produto": "002",
+        "categoria_produto": "Garrafa",
+        "preco_produto": "25,00",
+        "data_validade": "2030-03-18",
+        "quantidade_produto": "1"
+    },
+    {
+        "nome_produto": "Carra",
+        "sku_produto": "003",
+        "categoria_produto": "Carro",
+        "preco_produto": "100.000,00",
+        "data_validade": "2033-01-09",
+        "quantidade_produto": "2"
+    },
+    {
+        "nome_produto": "Teste",
+        "sku_produto": "004",
+        "categoria_produto": "Teste",
+        "preco_produto": "12,00",
+        "data_validade": "2028-01-01",
+        "quantidade_produto": "4"
+    }
+]

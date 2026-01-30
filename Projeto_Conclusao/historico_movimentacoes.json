@@ -1,0 +1,34 @@
+[
+    {
+        "tipo": "Entrada",
+        "data": "28/01/2026 11:18",
+        "sku": "001",
+        "nome": "Produto Teste 001",
+        "quantidade": "19",
+        "validade": "2028-05-19"
+    },
+    {
+        "tipo": "Entrada",
+        "data": "28/01/2026 13:33",
+        "sku": "002",
+        "nome": "Garrafas Ganggaibei",
+        "quantidade": "1",
+        "validade": "2030-03-18"
+    },
+    {
+        "tipo": "Entrada",
+        "data": "29/01/2026 17:46",
+        "sku": "003",
+        "nome": "Carra",
+        "quantidade": "2",
+        "validade": "2033-01-09"
+    },
+    {
+        "tipo": "Entrada",
+        "data": "29/01/2026 20:26",
+        "sku": "004",
+        "nome": "Teste",
+        "quantidade": "4",
+        "validade": "2028-01-01"
+    }
+]

@@ -190,12 +190,17 @@ class App(ctk.CTk):
                                       height=30)
         self.caixa_pesquisa.pack(side="left", padx=8, pady=5)
         self.caixa_pesquisa.bind("<KeyRelease>", self.pesquisar_produto)
-        #self.caixa_pesquisa.focus()
         # --- CORREÇÃO AQUI ---
-        try:
-            self.caixa_pesquisa.focus_set() 
-        except Exception:
-            pass
+        # --- BLINDAGEM CONTRA O ERRO DE BAD WINDOW PATH ---
+        def dar_foco_seguro():
+            try:
+                if self.caixa_pesquisa.winfo_exists():
+                    self.caixa_pesquisa.focus_force()
+            except Exception:
+                pass
+
+        # Aguarda 100 milissegundos para garantir que a transição de janelas terminou
+        self.after(300, dar_foco_seguro)
 
         #----------------------------------------------------------------------------------
         btn_Buscar = ctk.CTkButton(frame_busca_dois, text="🔍",
@@ -332,6 +337,8 @@ class App(ctk.CTk):
         # Abre a tela passando os dados coletados
         tela_edicao = index_editar.App(parent=self, dados_produto=item_valores)
         self.wait_window(tela_edicao)
+
+        self.after(200, self.carregar_dados_json)
         
         # 4. Atualiza a tabela principal após fechar a edição
         self.carregar_dados_json()
@@ -394,15 +401,10 @@ class App(ctk.CTk):
         try:
             if not hasattr(self, 'tabela_dados') or not self.tabela_dados.winfo_exists():
                 return
-        except Exception:
-            return
-
-        # --- 2. Limpa a tabela visual antes de recarregar ---
-        try:
             for item in self.tabela_dados.get_children():
                 self.tabela_dados.delete(item)
         except Exception:
-            return 
+            return
 
         if not os.path.exists(bd_produtos):
             return
@@ -413,18 +415,16 @@ class App(ctk.CTk):
 
             for produto in dados:
                 sku_formatado = str(produto.get("sku_produto", "0")).strip().zfill(3)
-                self.tabela_dados.insert("", "end", values=(sku_formatado,
-                    str(produto.get("sku_produto", "N/A")), # str() evita erros se for número
+                self.tabela_dados.insert("", "end", values=(
+                    sku_formatado,
+                    #str(produto.get("sku_produto", "N/A")), # str() evita erros se for número
                     str(produto.get("nome_produto", "N/A")), 
                     str(produto.get("categoria_produto", "N/A")),
                     str(produto.get("quantidade_produto", "0")),
                     str(produto.get("preco_produto", "N/A")),
                     str(produto.get("data_validade", "N/A")),
                 ))
-        
-        except FileNotFoundError:
-            pass
-            
+
         except Exception as e:
             print(f"Erro ao ler JSON: {e}")
 

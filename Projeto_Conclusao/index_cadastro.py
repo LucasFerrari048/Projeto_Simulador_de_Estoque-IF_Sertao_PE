@@ -117,9 +117,14 @@ class App(ctk.CTkToplevel):
         btn_cancelar.pack(side="right", padx=3, pady=3, anchor="e")
 
     def backups_cadastro_JSON(self):
+        
+        # 1. Captura e formata o SKU imediatamente
+        sku_cru = self.caixa_text_sku_produto.get().strip()
+        sku_formatado = sku_cru.zfill(3) if sku_cru.isdigit() else sku_cru
+        
         biblioteca_backups = {
             'nome_produto': self.caixa_text_nome_produto.get(),
-            'sku_produto': self.caixa_text_sku_produto.get(),
+            'sku_produto': str(self.caixa_text_sku_produto.get()).strip().zfill(3),
             'categoria_produto': self.caixa_text_categoria_produto.get(),
             'preco_produto': self.caixa_text_preco_produto.get(),         
             'data_validade': self.caixa_text_DataValidade_produto.get()   

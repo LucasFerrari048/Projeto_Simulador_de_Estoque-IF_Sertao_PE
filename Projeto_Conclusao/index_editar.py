@@ -89,69 +89,55 @@ class App(ctk.CTkToplevel):
             self.preencher_dados(dados_produto)
 
     def preencher_dados(self, dados):
-        """ Distribui os dados da tabela para as caixas corretas """
-        # Limpa as caixas antes de inserir para não duplicar texto
+        """ Coloca as informações da tabela nas caixas de texto usando os índices corretos """
+        # Limpa as caixas primeiro
         self.caixa_sku.delete(0, 'end')
         self.caixa_nome.delete(0, 'end')
         self.caixa_categoria.delete(0, 'end')
         self.caixa_preco.delete(0, 'end')
         self.caixa_validade.delete(0, 'end')
-
-        # Insere seguindo a ordem exata da Treeview do index.py
-        self.caixa_sku.insert(0, str(dados[0]))        # ID/SKU
-        self.caixa_nome.insert(0, str(dados[1]))       # Nome
-        self.caixa_categoria.insert(0, str(dados[2]))  # Categoria
-        self.caixa_preco.insert(0, str(dados[4]))      # Preço (Índice 4 na tabela)
-        self.caixa_validade.insert(0, str(dados[5]))   # Validade (Índice 5 na tabela)
+ 
+        self.caixa_sku.insert(0, str(dados[0]))        # SKU (Indice 0)
+        self.caixa_nome.insert(0, str(dados[1]))       # Nome (Indice 1)
+        self.caixa_categoria.insert(0, str(dados[2]))  # Categoria (Indice 2)
+        self.caixa_preco.insert(0, str(dados[4]))      # Preço (Indice 4)
+        self.caixa_validade.insert(0, str(dados[5]))   # Validade (Indice 5)
         
-        # Bloqueia o SKU
         self.caixa_sku.configure(state="disabled")
 
-# =================================================================
-# BLOCO 3: LÓGICA DE SALVAMENTO E EXCLUSÃO
-# =================================================================
     def backups_cadastro_JSON(self):
-        """ Localiza o produto no JSON e atualiza os dados """
         pasta_script = os.path.dirname(os.path.abspath(__file__))
         caminho_json = os.path.join(pasta_script, "backup_produto.json")
 
         try:
-            if os.path.exists(caminho_json):
-                with open(caminho_json, "r", encoding="utf-8") as f:
-                    lista_produtos = json.load(f)
+            with open(caminho_json, "r", encoding="utf-8") as f:
+                lista_produtos = json.load(f)
 
+            # Garante que estamos buscando "004" (zfill)
+            sku_procurado = self.sku_original.strip().zfill(3)
+            encontrado = False
+
+            for p in lista_produtos:
+                # Compara o que está no arquivo também formatado
+                sku_arquivo = str(p.get("sku_produto")).strip().zfill(3)
                 
-                sku_procurado = self.sku_original.strip().zfill(3) # Transforma "4" em "004"
-                encontrado = False
+                if sku_arquivo == sku_procurado:
+                    p["nome_produto"] = self.caixa_nome.get()
+                    p["categoria_produto"] = self.caixa_categoria.get()
+                    p["preco_produto"] = self.caixa_preco.get()
+                    p["data_validade"] = self.caixa_validade.get()
+                    encontrado = True
+                    break
 
-                for p in lista_produtos:
-    # ADICIONE ESTA LINHA ABAIXO PARA DEBUGAR:
-                    sku_arquivo = str(p.get("sku_produto")).strip().zfill(3)
-                    print(f"Comparando: Arquivo({sku_arquivo}) com Buscado({sku_procurado})")
-        # ... resto do código
-                for p in lista_produtos:
-                    # Compara garantindo que ambos são strings limpas
-                    if str(p.get("sku_produto")).strip() == sku_procurado:
-                        p["nome_produto"] = self.caixa_nome.get()
-                        p["categoria_produto"] = self.caixa_categoria.get()
-                        p["preco_produto"] = self.caixa_preco.get()
-                        p["data_validade"] = self.caixa_validade.get()
-                        encontrado = True
-                        break
-
-                if encontrado:
-                    with open(caminho_json, "w", encoding="utf-8") as f:
-                        json.dump(lista_produtos, f, indent=4, ensure_ascii=False)
-                    
-                    CTkMessagebox(title="Sucesso", message="Produto atualizado com sucesso!", icon="info")
-                    self.destroy()
-                else:
-                    CTkMessagebox(title="Erro", message=f"SKU {sku_procurado} não encontrado no banco de dados.", icon="cancel")
+            if encontrado:
+                with open(caminho_json, "w", encoding="utf-8") as f:
+                    json.dump(lista_produtos, f, indent=4, ensure_ascii=False)
+                CTkMessagebox(title="Sucesso", message="Produto atualizado!", icon="info")
+                self.destroy()
             else:
-                CTkMessagebox(title="Erro", message="Arquivo de banco de dados não localizado.", icon="cancel")
-
+                CTkMessagebox(title="Erro", message=f"Não foi possível localizar o SKU {sku_procurado}", icon="cancel")
         except Exception as e:
-            CTkMessagebox(title="Erro Fatal", message=f"Falha ao salvar: {e}", icon="cancel")
+            CTkMessagebox(title="Erro", message=f"Falha ao salvar: {e}", icon="cancel")
 
     def acao_excluir(self):
         """ Reutiliza a lógica de exclusão do arquivo principal """

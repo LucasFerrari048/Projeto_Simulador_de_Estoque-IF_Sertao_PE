@@ -8,18 +8,20 @@ import index_cadastro
 import index_editar
 import json
 import os
+import pandas as pd
+
 from tkinter import font
 from tkinter import ttk
 from CTkMessagebox import CTkMessagebox
 from tkinter import messagebox
+from tkinter import filedialog
 from datetime import datetime
+from fpdf import FPDF
+from tkinter import filedialog
 
-
-# --- Configuração Inicial:
 ctk.set_appearance_mode("Dark")  
 ctk.set_default_color_theme("blue") 
 
-# List para Salvar os Códigos:
 BACKUPS_DA_TABELA = []
 
 pasta_atual = os.path.dirname(os.path.abspath(__file__))
@@ -30,7 +32,6 @@ historico_movimentacao = os.path.join(pasta_atual, "historico_movimentacoes.json
 print(f"Banco de dados carregado de: {bd_produtos}")
 
 # --- Cores personalizadas baseadas na sua imagem -------
-
 COR_FUNDO_SIDEBAR = "#1E1E1E" 
 COR_DESTAQUE = "#00E5FF"      
 COR_TEXTO_INATIVO = "#B0B0B0" 
@@ -40,9 +41,7 @@ COR_VERDE = "#1DA00F"
 COR_BRANCO =  "#FFFFFF"
 COR_CINZA = "#3F3F3F"
 COR_PRETA = "#000000"
-
 #--------------------------------------------------------
-
 class App(ctk.CTk):
 
     def __init__(self):
@@ -51,13 +50,8 @@ class App(ctk.CTk):
         self.var_sku_atual = tk.StringVar(value="")
         self.var_nome_atual = tk.StringVar(value="")
         self.var_validade_atual = tk.StringVar(value="") 
-
-# --- Configuração da janela principal ---------------------------------------------------------------------------------
         self.title("Sistema de Estoque")
         self.geometry("900x600")
-
-
-        # Configura o layout principal (2 colunas):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
@@ -68,20 +62,17 @@ class App(ctk.CTk):
         self.FONTE_LETRAS_TRES = ctk.CTkFont(family="Calibri", size=20, weight="bold")
         #-------------------------------------------------------------------------------------------
 
-        # Área de conteúdo principal:
+
         self.main_frame = ctk.CTkFrame(self, corner_radius=0)
         self.main_frame.grid(row=0, column=1, sticky="nsew")
         
         self.criar_sidebar()
 
-    # --- Configuração da Divisão de janela ---------------------------------------------------------------------------
     def criar_sidebar(self):
-        # --- Frame da Sidebar -----------------------------------------------------------------------------
         self.sidebar_frame = ctk.CTkFrame(self, width=220, corner_radius=0, fg_color=COR_FUNDO_SIDEBAR)
         self.sidebar_frame.grid(row=0, column=0, sticky="nsew")
         self.sidebar_frame.grid_propagate(False) 
-
-        # --- Logo (Topo) ----------------------------------------------------------------------------------
+        
         self.logo_label = ctk.CTkLabel(self.sidebar_frame, text=" ☰ STOCK KEEPER", text_color=COR_AZUL_ILUMINOSO, 
                                        font=ctk.CTkFont(size=18, weight="bold"),
                                        anchor="w")
@@ -89,18 +80,12 @@ class App(ctk.CTk):
 
         # --- Botões de Navegação Do Menu ------------------------------------------------------------------
         self.botoes_menu = []
-
-        # --- Função auxiliar para criar os botões de forma padronizada: -----------
-        self.criar_botao_menu("🏠 Dashboard", "dashboard")
         self.criar_botao_menu("📦 Inventário", "inventario")
         self.criar_botao_menu("⇆ Movimentações", "movimentacoes")
         self.criar_botao_menu("📊 Relatórios", "relatorios")
-                
-        # --- Espaçador para empurrar as configurações para baixo: -----------------
+
         spacer = ctk.CTkLabel(self.sidebar_frame, text="", height=100)
         spacer.pack(fill="y", expand=True)
-
-        self.criar_botao_menu("⚙ Configurações", "configuracoes")
 
         for btn in self.botoes_menu:
             if getattr(btn, 'nome_id', None) == 'inventario':
@@ -108,9 +93,7 @@ class App(ctk.CTk):
                 break
         #---------------------------------------------------------------------------   
 
-    # --- Configuração dos Botões do Menu -----------------------------------------------------------------------------
     def criar_botao_menu(self, texto_com_icone, nome_identificador):
-        """Cria um botão de navegação com o estilo padrão."""
         btn = ctk.CTkButton(self.sidebar_frame, 
                             text=texto_com_icone,
                             fg_color="transparent", 
@@ -126,17 +109,19 @@ class App(ctk.CTk):
         self.botoes_menu.append(btn)
         return btn
 
-    # --- Configuração SELEÇÃO dos Botões do Menu ---------------------------------------------------------------------
     def selecionar_botao(self, botao_clicado):
-        """Função chamada quando um botão é clicado."""
-        
+
         for btn in self.botoes_menu:
             btn.configure(fg_color="transparent", text_color=COR_TEXTO_INATIVO)
         
         botao_clicado.configure(fg_color=COR_DESTAQUE, text_color="black")
+        self.focus_set()
         
         for widget in self.main_frame.winfo_children():
-            widget.destroy()
+            try:
+                widget.destroy()
+            except:
+                pass
 
         if botao_clicado.nome_id == "dashboard":
             self.funcao_dashboard()
@@ -149,15 +134,7 @@ class App(ctk.CTk):
         elif botao_clicado.nome_id == "configuracoes":
             self.funcao_configuracoes()
 
-        print(f"Navegou para: {botao_clicado.nome_id}")
-
-#--------------------------------------------- FUNÇÃO DE TELA DE DASHBOARD---------------------------------------------
-    def funcao_dashboard(self):
-        titulo_inicia = ctk.CTkLabel(self.main_frame, 
-                                     text="PAINEL PRINCIPAL  🖥 ", 
-                                     font=self.FONTE_TITULO, 
-                                     text_color=COR_BRANCO) 
-        titulo_inicia.pack(pady=50)        
+        print(f"Navegou para: {botao_clicado.nome_id}") 
 
 #--------------------------------------------- FUNÇÃO DE TELA DE INVENTÁRIO -------------------------------------------
     def funcao_inventario(self):
@@ -190,19 +167,13 @@ class App(ctk.CTk):
                                       height=30)
         self.caixa_pesquisa.pack(side="left", padx=8, pady=5)
         self.caixa_pesquisa.bind("<KeyRelease>", self.pesquisar_produto)
-        # --- CORREÇÃO AQUI ---
-        # --- BLINDAGEM CONTRA O ERRO DE BAD WINDOW PATH ---
-        def dar_foco_seguro():
-            try:
-                if self.caixa_pesquisa.winfo_exists():
-                    self.caixa_pesquisa.focus_force()
-            except Exception:
-                pass
 
-        # Aguarda 100 milissegundos para garantir que a transição de janelas terminou
-        self.after(300, dar_foco_seguro)
+        try:
+            if self.caixa_pesquisa.winfo_exists():
+                self.caixa_pesquisa.focus()
+        except:
+            pass
 
-        #----------------------------------------------------------------------------------
         btn_Buscar = ctk.CTkButton(frame_busca_dois, text="🔍",
                                     text_color=COR_DESTAQUE,
                                     fg_color=COR_CINZA,
@@ -210,67 +181,52 @@ class App(ctk.CTk):
                                     width=70,
                                     command=self.pesquisar_produto)
         btn_Buscar.pack(side="left", padx=3, pady=5)
-        
-        #--- Sub-Função de Teste para o Modulo de FILTRO DE TODOS -------------------------
-        def Filtro_todos():
-            print(self.caixa_pesquisa.get())
-
-        #----------------------------------------------------------------------------------
 
         btn_Todos = ctk.CTkButton(frame_busca_dois, text="Todos",
                                    text_color=COR_DESTAQUE,
                                    fg_color=COR_CINZA,
                                    font=self.FONTE_LETRAS,
                                    width=85,
-                                   command=Filtro_todos)
+                                   command=self.carregar_dados_json)
         btn_Todos.pack(side="left", pady=8)
 
-        #--- Sub-Função de Teste para o Modulo de FILTRO DE CATEGORIAS --------------------        
-        def Filtro_categorias():
-            print(self.caixa_pesquisa.get())
-
-        #----------------------------------------------------------------------------------
-
-        btn_Categorias = ctk.CTkButton(frame_busca_dois, text="Categorias",
+        btn_produto_vencido = ctk.CTkButton(frame_busca_dois, text="Vencidos",
                                    text_color=COR_DESTAQUE,
                                    fg_color=COR_CINZA,
                                    font=self.FONTE_LETRAS,
                                    width=110,
-                                   command=Filtro_categorias)
-        btn_Categorias.pack(side="left", pady=8, padx=3)
-
-
-        # --- Frame da Tabela -------------------------------------------------------------
+                                   command=self.Filtro_vencidos)
+        btn_produto_vencido.pack(side="left", pady=8, padx=3)
+    
+        # --- Tabela de Prdutos -------------------------------------------------------------
         frame_tabela = ctk.CTkFrame(self.main_frame, fg_color="transparent")
         frame_tabela.pack(padx=20, pady=15, fill="both", expand=True)
-        #----------------------------------------------------------------------------------
 
-        Coluna_tabela = ("ID_produto", "Nome_produto", "Categoria_produto", "Quantidade_produto", "Preco_produto", "Validade_produto")
+        scrollbar = ctk.CTkScrollbar(frame_tabela, orientation="vertical")
+        scrollbar.pack(side="right", fill="y")
+
+        Coluna_tabela = ("ID_produto", "Nome_produto", "Categoria_produto", 
+                         "Quantidade_produto", "Preco_produto", "Validade_produto")
         
-
-        # --- Estilização da Tabela (Modo Escuro) --------------------------------------
         style = ttk.Style()
         style.theme_use("default") 
-
-        # --- Configura as Cores da Tabela (Linhas):
         style.configure("Treeview",
-                        background="#242424",       # Cor de Fundo (Cinza Escuro)
-                        fieldbackground="#242424",  # Cor de Fundo da área vazia
-                        foreground="white",         # Cor da Letra
-                        rowheight=30,               # Altura da linha
-                        borderwidth=0)              # Remove bordas brancas
+                        background="#242424",    
+                        fieldbackground="#242424",
+                        foreground="white",
+                        rowheight=30,
+                        font=("Arial", 11),
+                        borderwidth=0)
 
-        # --- Configura a Cor da Seleção (Quando clica na linha):
         style.map('Treeview', 
-                  background=[('selected', COR_DESTAQUE)], # Azul Ciano
-                  foreground=[('selected', 'black')])      # Letra preta para contraste
+                  background=[('selected', COR_DESTAQUE)],
+                  foreground=[('selected', 'black')])
 
-        # --- Configura o Cabeçalho (Títulos):
         style.configure("Treeview.Heading",
-                        background="#1E1E1E",       # Cor do Cabeçalho (Mais escuro)
-                        foreground="white",         # Cor do Texto do Cabeçalho
-                        relief="flat",              # Remove o relevo 3D
-                        font=ctk.CTkFont(weight="bold"))
+                        background="#1E1E1E",
+                        foreground="white", 
+                        relief="flat",
+                        font=("Arial", 15, "bold"))
         
         style.map("Treeview.Heading",
                   background=[('active', '#2B2B2B')])
@@ -278,7 +234,7 @@ class App(ctk.CTk):
         self.tabela_dados = ttk.Treeview(frame_tabela,
                                     columns=Coluna_tabela,
                                     show="headings")
-        #--- Tabelas de Produtos --------------------------------------------------------
+        scrollbar.configure(command=self.tabela_dados.yview)
 
         self.tabela_dados.heading("ID_produto", text="SKU")
         self.tabela_dados.heading("Nome_produto", text="Nome do Produto")
@@ -323,27 +279,22 @@ class App(ctk.CTk):
 
         self.carregar_dados_json()
 
-    #--- Edição de produtos ----------------------------------------------
+    #--- Edição de produtos -----------------------------------------------
     def editar_produto(self):
-    # 1. Verifica qual item está selecionado na tabela
         selecionado = self.tabela_dados.selection()
-    
         selecionado = self.tabela_dados.selection()
         if not selecionado:
             return
     
         item_valores = self.tabela_dados.item(selecionado)['values']
 
-        # Abre a tela passando os dados coletados
         tela_edicao = index_editar.App(parent=self, dados_produto=item_valores)
         self.wait_window(tela_edicao)
-
         self.after(200, self.carregar_dados_json)
-        
-        # 4. Atualiza a tabela principal após fechar a edição
+ 
         self.carregar_dados_json()
     
-    #--- Exclusão de produtos --------------------------------------------
+    #--- Exclusão de produtos ----------------------------------------------
     def excluir_produto(self):
         item_selecionado = self.tabela_dados.selection()
         
@@ -352,41 +303,34 @@ class App(ctk.CTk):
             return
 
         valores = self.tabela_dados.item(item_selecionado, "values")
-        id_remover = valores[0] # SKU
+        id_remover = valores[0]
         nome = valores[1]
 
         if messagebox.askyesno("Excluir Completo", f"Tem certeza que deseja apagar '{nome}' e TODO o histórico dele?"):
             try:
-                # 1. REMOVER DO CADASTRO (bd_produtos)
                 if os.path.exists(bd_produtos):
                     with open(bd_produtos, "r", encoding="utf-8") as f:
                         dados = json.load(f)
-                    
-                    # Filtra removendo o produto (Chave: sku_produto)
+
                     nova_lista = [p for p in dados if str(p.get("sku_produto")) != str(id_remover)]
                     
                     with open(bd_produtos, "w", encoding="utf-8") as f:
                         json.dump(nova_lista, f, indent=4, ensure_ascii=False)
 
-                # 2. REMOVER DO HISTÓRICO (historico_movimentacao)
                 if os.path.exists(historico_movimentacao):
                     try:
                         with open(historico_movimentacao, "r", encoding="utf-8") as f:
                             dados_hist = json.load(f)
-                        
-                        # Filtra removendo o histórico (Chave: sku)
+
                         novo_hist = [h for h in dados_hist if str(h.get("sku")) != str(id_remover)]
                         
                         with open(historico_movimentacao, "w", encoding="utf-8") as f:
                             json.dump(novo_hist, f, indent=4, ensure_ascii=False)
                     except Exception:
-                        pass # Se der erro no histórico (vazio), segue a vida
+                        pass
 
-                # 3. ATUALIZAÇÃO VISUAL SEGURA
                 self.tabela_dados.delete(item_selecionado)
                 
-                # --- A CORREÇÃO ESTÁ AQUI ---
-                # Verifica se a tabela de histórico existe ANTES de tentar limpar
                 if hasattr(self, 'tabela_movimentacao') and self.tabela_movimentacao.winfo_exists():
                     self.carregar_historico_na_tabela()
 
@@ -394,10 +338,52 @@ class App(ctk.CTk):
 
             except Exception as e:
                 messagebox.showerror("Erro", f"Erro ao excluir: {e}")
-                
-    #--- Importar Dados do JSON pra Tabela ------------------------------
+
+    #--- Produtos vencidos -------------------------------------------------
+    def Filtro_vencidos(self):
+        if not os.path.exists(bd_produtos): return
+        try:
+            with open(bd_produtos, "r", encoding="utf-8") as f:
+                dados = json.load(f)
+
+            def converter_data(p):
+                ds = p.get("data_validade", "")
+                try: return datetime.strptime(ds, "%Y-%m-%d")
+                except: return datetime(9999, 12, 31)
+
+            dados_ordenados = sorted(dados, key=converter_data)
+
+            for item in self.tabela_dados.get_children(): self.tabela_dados.delete(item)
+            for p in dados_ordenados:
+                self.tabela_dados.insert("", "end", values=(str(p.get("sku_produto")).zfill(3), 
+                                         p.get("nome_produto"), p.get("categoria_produto"),
+                                         p.get("quantidade_produto"), p.get("preco_produto"),
+                                         p.get("data_validade")))
+
+            self.alerta_vencimento(dados)
+
+        except Exception as e:
+            print(f"Erro no filtro: {e}")
+
+    def alerta_vencimento(self, produtos):
+        hoje = datetime.now().date()
+        avisos = []
+        for p in produtos:
+            data_val = p.get("data_validade", "")
+            if data_val and data_val != "N/A":
+                try:
+                    data_dt = datetime.strptime(data_val, "%Y-%m-%d").date()
+                    dias = (data_dt - hoje).days
+                    if dias == 0: avisos.append(f"🚨 O Produto: {p.get('nome_produto')}. Vence hoje!!\n")
+                    elif dias == 1: avisos.append(f"⚠️ Falta 1 dia para o produtos: {p.get('nome_produto')}. Vencer!\n")
+                    elif dias == 2: avisos.append(f"⚠️ Falta 2 dia para o produtos: {p.get('nome_produto')}. Vencer!\n")
+                except: continue
+        
+        if avisos:
+            CTkMessagebox(title="Alerta de Validade", message="\n".join(avisos), icon="warning")
+
+    #--- Atualizar página da tabela ----------------------------------------
     def carregar_dados_json(self):
-        # --- 1. Proteção de Interface (Mantido do seu código original) ---
         try:
             if not hasattr(self, 'tabela_dados') or not self.tabela_dados.winfo_exists():
                 return
@@ -417,7 +403,6 @@ class App(ctk.CTk):
                 sku_formatado = str(produto.get("sku_produto", "0")).strip().zfill(3)
                 self.tabela_dados.insert("", "end", values=(
                     sku_formatado,
-                    #str(produto.get("sku_produto", "N/A")), # str() evita erros se for número
                     str(produto.get("nome_produto", "N/A")), 
                     str(produto.get("categoria_produto", "N/A")),
                     str(produto.get("quantidade_produto", "0")),
@@ -428,15 +413,13 @@ class App(ctk.CTk):
         except Exception as e:
             print(f"Erro ao ler JSON: {e}")
 
-
-    #--- Função modulo de PESQUISA ---------------------------------------
+    #--- Pesquisar Produto -------------------------------------------------
     def pesquisar_produto(self, event=None):
         termo_digitado = self.caixa_pesquisa.get().lower().strip()
     
         for item in self.tabela_dados.get_children():
             self.tabela_dados.delete(item)
 
-        # CORREÇÃO: Usar bd_produtos diretamente
         if not os.path.exists(bd_produtos):
             return 
     
@@ -457,7 +440,6 @@ class App(ctk.CTk):
                         str(produto.get("preco_produto", "0.00")), 
                         str(produto.get("data_validade", ""))
                     ))
-            
         except Exception as e:
             print(f"Erro ao filtrar: {e}")
 
@@ -521,7 +503,11 @@ class App(ctk.CTk):
         frame_tabela = ctk.CTkFrame(self.main_frame, fg_color="transparent")
         frame_tabela.pack(padx=20, pady=20, fill="both", expand=True)
 
+        scroll_mov = ctk.CTkScrollbar(frame_tabela, orientation="vertical")
+        scroll_mov.pack(side="right", fill="y")
+
         colunas = ("Tipo", "Data", "Qtd", "SKU", "Nome", "Validade")
+
         
         style = ttk.Style()
         style.theme_use("default")
@@ -536,6 +522,7 @@ class App(ctk.CTk):
         style.map("Treeview.Heading", background=[('active', '#2B2B2B')])
 
         self.tabela_movimentacao = ttk.Treeview(frame_tabela, columns=colunas, show="headings")
+        scroll_mov.configure(command=self.tabela_movimentacao.yview)
         
         self.tabela_movimentacao.heading("Tipo", text="Tipo")
         self.tabela_movimentacao.heading("Data", text="Data/Hora")
@@ -564,7 +551,6 @@ class App(ctk.CTk):
         if not os.path.exists(bd_produtos):
             print(f"Erro: Arquivo {bd_produtos} não encontrado.")
             return
-
         try:
             with open(bd_produtos, "r", encoding="utf-8") as f:
                 lista_produtos = json.load(f)            
@@ -625,7 +611,7 @@ class App(ctk.CTk):
         except Exception as e:
             print(f"Erro ao atualizar estoque: {e}")
 
-    # --- Lógica de Gravar Entrada/Saída ---
+    # --- Gravação de Entrada e Saída ---
     def registrar_acao(self, tipo):
         sku = self.var_sku_atual.get()
         nome = self.var_nome_atual.get()
@@ -665,19 +651,15 @@ class App(ctk.CTk):
             json.dump(historico, f, indent=4, ensure_ascii=False)
         
         print(f"{tipo} registrada e estoque atualizado!")
-
         self.caixa_qtd.delete(0, 'end')
         self.carregar_historico_na_tabela()
-        
-    # --- Lógica de Atualizar a Tabela Visual ---
+       
     def carregar_historico_na_tabela(self):
-
         for item in self.tabela_movimentacao.get_children():
             self.tabela_movimentacao.delete(item)
 
         if not os.path.exists(historico_movimentacao):
             return
-
         try:
             with open(historico_movimentacao, "r", encoding="utf-8") as f:
                 historico = json.load(f)
@@ -700,13 +682,140 @@ class App(ctk.CTk):
                                      text="CONSULTA DE RELATÓTIOS 📉 ", 
                                      font=self.FONTE_TITULO, 
                                      text_color=COR_BRANCO) 
-        titulo_inicia.pack(pady=50)
+        titulo_inicia.pack(pady=40)
 
-#------------------------------------------- FUNÇÃO DE TELA DE CONFIGURAÇÕES ----------------------------------------
-    def funcao_configuracoes(self):
-        '''self.dashboard()'''
-        return
+        def criar_secao_relatorio(titulo_texto, sub_texto, cmd_excel, cmd_pdf):
+            frame = ctk.CTkFrame(self.main_frame, fg_color="transparent")
+            frame.pack(pady=15, fill="x")
 
+            label = ctk.CTkLabel(frame, text=f"{titulo_texto}\n{sub_texto}",
+                                font=self.FONTE_TITULO, text_color=COR_BRANCO)
+            label.pack(pady=5)
+
+            f_btns = ctk.CTkFrame(frame, fg_color="transparent")
+            f_btns.pack()
+
+            btn_ex = ctk.CTkButton(f_btns, text="Arquivos em Excel", fg_color=COR_VERDE,
+                                  font=self.FONTE_LETRAS, width=160, command=cmd_excel)
+            btn_ex.pack(padx=10, side="left")
+
+            btn_pdf = ctk.CTkButton(f_btns, text="Arquivos em PDF", fg_color=COR_VERDE,
+                                   font=self.FONTE_LETRAS, width=160, command=cmd_pdf)
+            btn_pdf.pack(padx=10, side="left")
+
+        criar_secao_relatorio("Relatório de Produtos", "(Todos os produtos cadastrados)", 
+                              lambda: self.gerar_relatorio_produtos("excel"),
+                              lambda: self.gerar_relatorio_produtos("pdf"))
+
+        criar_secao_relatorio("Relatório Movimentações", "(Histórico de Entradas e Saídas)", 
+                              lambda: self.gerar_relatorio_movimentacoes("excel"),
+                              lambda: self.gerar_relatorio_movimentacoes("pdf"))
+
+        criar_secao_relatorio("Relatório Produtos Vencidos", "(Somente itens fora da validade)", 
+                              lambda: self.gerar_relatorio_vencidos("excel"),
+                              lambda: self.gerar_relatorio_vencidos("pdf"))
+
+    def exportar_excel(self, dados, nome_sugerido):
+        if not dados:
+            messagebox.showwarning("Aviso", "Não há dados para exportar.")
+            return
+        
+        caminho = filedialog.asksaveasfilename(
+            defaultextension=".xlsx",
+            filetypes=[("Arquivo Excel", "*.xlsx")],
+            initialfile=nome_sugerido
+        )
+        
+        if caminho:
+            try:
+                df = pd.DataFrame(dados)
+                df.to_excel(caminho, index=False)
+                messagebox.showinfo("Sucesso", f"Relatório salvo em:\n{caminho}")
+                os.startfile(os.path.dirname(caminho))
+            except Exception as e:
+                messagebox.showerror("Erro", f"Falha ao gerar Excel: {e}")
+
+        pass
+
+    def exportar_pdf(self, dados, nome_sugerido, titulo_relatorio):
+        if not dados:
+            messagebox.showwarning("Aviso", "Não há dados para exportar.")
+            return
+
+        caminho = filedialog.asksaveasfilename(
+            defaultextension=".pdf",
+            filetypes=[("Arquivo PDF", "*.pdf")],
+            initialfile=nome_sugerido
+        )
+
+        if caminho:
+            try:
+                pdf = FPDF()
+                pdf.add_page()
+                pdf.set_font("Arial", "B", 16)
+                pdf.cell(190, 10, titulo_relatorio, ln=True, align='C')
+                pdf.ln(10)
+                
+                # Cabeçalhos baseados nas chaves do primeiro dicionário
+                pdf.set_font("Arial", "B", 10)
+                colunas = list(dados[0].keys())
+                for col in colunas:
+                    pdf.cell(30, 10, str(col).replace("_", " ").title(), border=1)
+                pdf.ln()
+
+                pdf.set_font("Arial", "", 9)
+                for item in dados:
+                    for col in colunas:
+                        pdf.cell(30, 8, str(item.get(col, "")), border=1)
+                    pdf.ln()
+
+                pdf.output(caminho)
+                messagebox.showinfo("Sucesso", f"Relatório salvo em:\n{caminho}")
+                os.startfile(os.path.dirname(caminho))
+            except Exception as e:
+                messagebox.showerror("Erro", f"Falha ao gerar PDF: {e}")
+        pass
+
+    # --- LÓGICA DE CADA RELATÓRIO ---------------------------------------------------------
+    def gerar_relatorio_produtos(self, tipo):
+        if not os.path.exists(bd_produtos): return
+        with open(bd_produtos, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+        
+        if tipo == "excel":
+            self.exportar_excel(dados, "Relatorio_Produtos.xlsx")
+        else:
+            self.exportar_pdf(dados, "Relatorio_Produtos.pdf", "RELATÓRIO GERAL DE PRODUTOS")
+
+    def gerar_relatorio_movimentacoes(self, tipo):
+        if not os.path.exists(historico_movimentacao): return
+        with open(historico_movimentacao, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+        
+        if tipo == "excel":
+            self.exportar_excel(dados, "Relatorio_Movimentacoes.xlsx")
+        else:
+            self.exportar_pdf(dados, "Relatorio_Movimentacoes.pdf", "RELATÓRIO DE MOVIMENTAÇÕES")
+
+    def gerar_relatorio_vencidos(self, tipo):
+        if not os.path.exists(bd_produtos): return
+        with open(bd_produtos, "r", encoding="utf-8") as f:
+            todos = json.load(f)
+        
+        hoje = datetime.now().date()
+        vencidos = []
+        for p in todos:
+            data_val = p.get("data_validade", "")
+            try:
+                if datetime.strptime(data_val, "%Y-%m-%d").date() <= hoje:
+                    vencidos.append(p)
+            except: continue
+
+        if tipo == "excel":
+            self.exportar_excel(vencidos, "Produtos_Vencidos.xlsx")
+        else:
+            self.exportar_pdf(vencidos, "Produtos_Vencidos.pdf", "RELATÓRIO DE PRODUTOS VENCIDOS")
+                                
 #--------------------------------------------------------------------------------------------------------------------
 if __name__ == "__main__":
     app = App()

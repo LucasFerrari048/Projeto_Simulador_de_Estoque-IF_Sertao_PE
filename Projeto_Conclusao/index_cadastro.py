@@ -19,9 +19,8 @@ class App(ctk.CTkToplevel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.attributes("-topmost", True)
+        self.focus_set() 
         
-
-#--- Tela de Login ----------------------------------------------
         self.title("Cadastro de Produtos")
         self.geometry("450x550")
 
@@ -118,7 +117,6 @@ class App(ctk.CTkToplevel):
 
     def backups_cadastro_JSON(self):
         
-        # 1. Captura e formata o SKU imediatamente
         sku_cru = self.caixa_text_sku_produto.get().strip()
         sku_formatado = sku_cru.zfill(3) if sku_cru.isdigit() else sku_cru
         
@@ -134,8 +132,6 @@ class App(ctk.CTkToplevel):
 
         caminho_completo_backups = os.path.join(pasta_do_script, "backup_produto.json")
 
- # --- LÓGICA DE ACUMULAÇÃO ---
-    
         lista_produtos = []
         if os.path.exists(caminho_completo_backups):
             try:

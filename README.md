@@ -8,3 +8,6 @@ OBS: antes de executar o projeto, sertifique de ter essas estenções instaladas
 * json
 * os
 * datetime
+* panda
+* fpdf2
+
